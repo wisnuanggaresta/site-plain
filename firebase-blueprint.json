@@ -1,0 +1,252 @@
+{
+  "entities": {
+    "SiteplanProject": {
+      "title": "SiteplanProject",
+      "description": "Proyek siteplan properti beserta konfigurasi ukuran kanvas dan skala grid.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID pemilik proyek."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Nama proyek atau cluster perumahan."
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Alamat atau wilayah lokasi proyek."
+        },
+        "scaleMetersPerGrid": {
+          "type": "number",
+          "description": "Skala ukuran grid kanvas dalam satuan meter."
+        },
+        "canvasWidthMeters": {
+          "type": "number",
+          "description": "Lebar area lahan siteplan dalam meter."
+        },
+        "canvasHeightMeters": {
+          "type": "number",
+          "description": "Panjang area lahan siteplan dalam meter."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan proyek (server timestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan proyek terakhir (server timestamp)."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "location",
+        "scaleMetersPerGrid",
+        "canvasWidthMeters",
+        "canvasHeightMeters",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SiteElement": {
+      "title": "SiteElement",
+      "description": "Elemen interaktif di atas kanvas siteplan (kavling, jalan, taman, fasilitas umum, atau label).",
+      "type": "object",
+      "properties": {
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID proyek induk."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID pemilik proyek."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "gedung_kelas",
+            "kantor_guru",
+            "lab_perpustakaan",
+            "toilet_sanitasi",
+            "mushola_uks",
+            "pagar",
+            "gerbang",
+            "lapangan",
+            "jalan_koridor",
+            "taman",
+            "label",
+            "kavling_standar",
+            "kavling_hook",
+            "kavling_komersial",
+            "jalan",
+            "fasum"
+          ],
+          "maxLength": 32,
+          "description": "Kategori unit bangunan atau fasilitas siteplan sekolah."
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Kode unik elemen atau nomor kavling."
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Nama tampilan atau judul elemen."
+        },
+        "block": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Nama blok atau zona cluster."
+        },
+        "x": {
+          "type": "number",
+          "description": "Koordinat X pada kanvas dalam meter."
+        },
+        "y": {
+          "type": "number",
+          "description": "Koordinat Y pada kanvas dalam meter."
+        },
+        "width": {
+          "type": "number",
+          "description": "Lebar elemen dalam meter."
+        },
+        "height": {
+          "type": "number",
+          "description": "Panjang/tinggi elemen dalam meter."
+        },
+        "rotation": {
+          "type": "number",
+          "description": "Sudut rotasi elemen dalam derajat."
+        },
+        "landArea": {
+          "type": "number",
+          "description": "Luas tanah kavling dalam m2."
+        },
+        "buildingArea": {
+          "type": "number",
+          "description": "Luas bangunan dalam m2."
+        },
+        "unitType": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Tipe bangunan atau unit."
+        },
+        "facing": {
+          "type": "string",
+          "enum": ["Utara", "Selatan", "Timur", "Barat", "Hook", "-"],
+          "maxLength": 16,
+          "description": "Arah hadap kavling."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Belum Dimulai",
+            "Dalam Pengerjaan",
+            "Selesai",
+            "Tidak Perlu",
+            "Tersedia",
+            "Booking",
+            "Terjual",
+            "Fasum"
+          ],
+          "maxLength": 24,
+          "description": "Status renovasi bangunan atau fungsi elemen."
+        },
+        "buildingCondition": {
+          "type": "string",
+          "enum": ["Baik", "Rusak", "-"],
+          "maxLength": 16,
+          "description": "Kondisi fisik bangunan pada kavling."
+        },
+        "price": {
+          "type": "number",
+          "description": "Harga penawaran kavling dalam Rupiah."
+        },
+        "downPayment": {
+          "type": "number",
+          "description": "Uang tanda jadi atau DP dalam Rupiah."
+        },
+        "buyerName": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Nama pemesan atau pembeli kavling."
+        },
+        "buyerPhone": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Nomor kontak pembeli."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Catatan tambahan untuk elemen atau transaksi."
+        },
+        "zIndex": {
+          "type": "number",
+          "description": "Urutan tumpukan lapisan elemen pada kanvas."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan elemen terakhir (server timestamp)."
+        }
+      },
+      "required": [
+        "projectId",
+        "ownerId",
+        "category",
+        "code",
+        "label",
+        "block",
+        "x",
+        "y",
+        "width",
+        "height",
+        "rotation",
+        "landArea",
+        "buildingArea",
+        "unitType",
+        "facing",
+        "status",
+        "price",
+        "downPayment",
+        "buyerName",
+        "buyerPhone",
+        "notes",
+        "zIndex",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/projects/{projectId}": {
+      "schema": {
+        "$ref": "#/entities/SiteplanProject"
+      },
+      "description": "Dokumen induk proyek siteplan per user pemilik."
+    },
+    "/projects/{projectId}/elements/{elementId}": {
+      "schema": {
+        "$ref": "#/entities/SiteElement"
+      },
+      "description": "Subkoleksi elemen siteplan dan data kavling milik proyek tertentu."
+    }
+  }
+}

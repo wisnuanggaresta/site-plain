@@ -1,0 +1,6 @@
+{
+  "name": "KavlingStudio",
+  "description": "Aplikasi web interaktif untuk merancang siteplan properti dengan drag-and-drop dan manajemen data kavling terintegrasi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

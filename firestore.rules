@@ -1,0 +1,252 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Validation Blueprint: SiteplanProject
+    function isValidProject(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'name',
+        'location',
+        'scaleMetersPerGrid',
+        'canvasWidthMeters',
+        'canvasHeightMeters',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'name',
+        'location',
+        'scaleMetersPerGrid',
+        'canvasWidthMeters',
+        'canvasHeightMeters',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+      && data.location is string && data.location.size() <= 160
+      && data.scaleMetersPerGrid is number && data.scaleMetersPerGrid >= 0.5 && data.scaleMetersPerGrid <= 50
+      && data.canvasWidthMeters is number && data.canvasWidthMeters >= 10 && data.canvasWidthMeters <= 1000
+      && data.canvasHeightMeters is number && data.canvasHeightMeters >= 10 && data.canvasHeightMeters <= 1000
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: SiteElement
+    function isValidElement(data, projectId) {
+      return data.keys().hasAll([
+        'projectId',
+        'ownerId',
+        'category',
+        'code',
+        'label',
+        'block',
+        'x',
+        'y',
+        'width',
+        'height',
+        'rotation',
+        'landArea',
+        'buildingArea',
+        'unitType',
+        'facing',
+        'status',
+        'price',
+        'downPayment',
+        'buyerName',
+        'buyerPhone',
+        'notes',
+        'zIndex',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'projectId',
+        'ownerId',
+        'category',
+        'code',
+        'label',
+        'block',
+        'x',
+        'y',
+        'width',
+        'height',
+        'rotation',
+        'landArea',
+        'buildingArea',
+        'unitType',
+        'facing',
+        'status',
+        'price',
+        'downPayment',
+        'buyerName',
+        'buyerPhone',
+        'notes',
+        'zIndex',
+        'updatedAt',
+        'buildingCondition'
+      ])
+      && isValidId(data.projectId)
+      && data.projectId == projectId
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.category is string
+      && data.category.size() <= 32
+      && data.category in ['gedung_kelas', 'kantor_guru', 'lab_perpustakaan', 'toilet_sanitasi', 'mushola_uks', 'pagar', 'gerbang', 'lapangan', 'jalan_koridor', 'taman', 'label', 'kavling_standar', 'kavling_hook', 'kavling_komersial', 'jalan', 'fasum']
+      && data.code is string && data.code.size() >= 1 && data.code.size() <= 32
+      && data.label is string && data.label.size() <= 80
+      && data.block is string && data.block.size() <= 32
+      && data.x is number && data.x >= -100 && data.x <= 2000
+      && data.y is number && data.y >= -100 && data.y <= 2000
+      && data.width is number && data.width >= 0.5 && data.width <= 1000
+      && data.height is number && data.height >= 0.5 && data.height <= 1000
+      && data.rotation is number && data.rotation >= -360 && data.rotation <= 360
+      && data.landArea is number && data.landArea >= 0 && data.landArea <= 1000000
+      && data.buildingArea is number && data.buildingArea >= 0 && data.buildingArea <= 1000000
+      && data.unitType is string && data.unitType.size() <= 40
+      && data.facing is string && data.facing.size() <= 16
+      && data.facing in ['Utara', 'Selatan', 'Timur', 'Barat', 'Hook', '-']
+      && data.status is string && data.status.size() <= 24
+      && data.status in ['Belum Dimulai', 'Dalam Pengerjaan', 'Selesai', 'Tidak Perlu', 'Tersedia', 'Booking', 'Terjual', 'Fasum']
+      && data.price is number && data.price >= 0 && data.price <= 1000000000000
+      && data.downPayment is number && data.downPayment >= 0 && data.downPayment <= 1000000000000
+      && data.buyerName is string && data.buyerName.size() <= 80
+      && data.buyerPhone is string && data.buyerPhone.size() <= 32
+      && data.notes is string && data.notes.size() <= 300
+      && data.zIndex is number && data.zIndex >= 0 && data.zIndex <= 10000
+      && data.updatedAt is timestamp
+      && (!('buildingCondition' in data) || (data.buildingCondition is string && data.buildingCondition.size() <= 16 && data.buildingCondition in ['Baik', 'Rusak', '-']));
+    }
+
+    function isProjectOwner(projectId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/projects/$(projectId))
+        && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid;
+    }
+
+    // Collection: /projects/{projectId}
+    match /projects/{projectId} {
+      allow get: if isSignedIn() && isValidId(projectId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(projectId)
+        && isValidProject(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(projectId)
+        && isValidProject(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'location',
+          'scaleMetersPerGrid',
+          'canvasWidthMeters',
+          'canvasHeightMeters',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(projectId)
+        && existing().ownerId == request.auth.uid;
+
+      // Subcollection: /projects/{projectId}/elements/{elementId}
+      match /elements/{elementId} {
+        allow get: if isSignedIn()
+          && isValidId(projectId)
+          && isValidId(elementId)
+          && existing().ownerId == request.auth.uid
+          && isProjectOwner(projectId);
+
+        allow list: if isSignedIn()
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isValidId(projectId)
+          && isValidId(elementId)
+          && isValidElement(incoming(), projectId)
+          && incoming().updatedAt == request.time
+          && (
+            isProjectOwner(projectId)
+            || (
+              existsAfter(/databases/$(database)/documents/projects/$(projectId))
+              && getAfter(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid
+            )
+          );
+
+        allow update: if isVerifiedUser()
+          && isValidId(projectId)
+          && isValidId(elementId)
+          && isValidElement(incoming(), projectId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().projectId == existing().projectId
+          && incoming().updatedAt == request.time
+          && isProjectOwner(projectId)
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'category',
+            'code',
+            'label',
+            'block',
+            'x',
+            'y',
+            'width',
+            'height',
+            'rotation',
+            'landArea',
+            'buildingArea',
+            'unitType',
+            'facing',
+            'status',
+            'price',
+            'downPayment',
+            'buyerName',
+            'buyerPhone',
+            'notes',
+            'zIndex',
+            'updatedAt',
+            'buildingCondition'
+          ]);
+
+        allow delete: if isVerifiedUser()
+          && isValidId(projectId)
+          && isValidId(elementId)
+          && existing().ownerId == request.auth.uid
+          && isProjectOwner(projectId);
+      }
+    }
+  }
+}
